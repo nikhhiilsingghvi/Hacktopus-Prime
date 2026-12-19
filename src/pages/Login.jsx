@@ -138,26 +138,6 @@ const Login = () => {
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="my-6 flex items-center">
-            <div className="flex-1 border-t border-gray-300"></div>
-            <span className="px-4 text-sm text-gray-500">or</span>
-            <div className="flex-1 border-t border-gray-300"></div>
-          </div>
-
-          {/* Demo Login */}
-          <div className="text-center">
-            <p className="text-sm text-gray-600 mb-3">Want to try without signing up?</p>
-            <button
-              onClick={() => {
-                setFormData({ identifier: 'demo@example.com', password: 'demo123' });
-                handleSubmit(new Event('submit'));
-              }}
-              className="text-blue-600 hover:text-blue-700 text-sm font-medium transition-colors"
-            >
-              Use Demo Account
-            </button>
-          </div>
         </div>
 
         {/* Sign Up Link */}

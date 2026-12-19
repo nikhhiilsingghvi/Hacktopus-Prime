@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // Helper function to get auth headers
 const getAuthHeaders = () => {
@@ -22,7 +22,7 @@ const apiCall = async (endpoint, options = {}) => {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || 'API request failed');
+      throw new Error(data.errors?.[0]?.msg || data.message || 'API request failed');
     }
 
     return data;
@@ -67,6 +67,15 @@ export const dashboardAPI = {
   getRecentAttacks: async () => {
     return apiCall('/dashboard/recent-attacks');
   }
+};
+
+export const reportAPI = {
+  submit: (report) => apiCall('/reports', { method: 'POST', body: JSON.stringify(report) })
+};
+
+export const adminAPI = {
+  overview: () => apiCall('/admin/overview'),
+  updateUser: (id, changes) => apiCall(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(changes) })
 };
 
 // Auth API calls

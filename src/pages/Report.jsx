@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { reportAPI } from '../services/api';
 import { AlertTriangle } from 'lucide-react'; // Added missing import
 
 const Report = () => {
@@ -23,71 +24,18 @@ const Report = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const number = 'CS' + Date.now().toString().slice(-8);
-    setReportNumber(number);
-    
-              // Send to Telegram bot
-     setTelegramStatus('sending');
-     setTelegramMessage('Sending report to Telegram...');
-     
-     try {
-       const telegramData = {
-         reportNumber: number,
-         incidentType: formData.incidentType,
-         description: formData.description,
-         financialLoss: formData.financialLoss,
-         contact: formData.contact,
-         timestamp: new Date().toISOString()
-       };
-
-       // You need to replace these with your actual bot token and chat ID
-       const BOT_TOKEN = import.meta.env.VITE_TELEGRAM_BOT_TOKEN;
-       const CHAT_ID = import.meta.env.VITE_TELEGRAM_CHAT_ID;
-       
-       if (BOT_TOKEN && CHAT_ID) {
-         const message = `🚨 *NEW CYBER CRIME REPORT*\n\n` +
-           `📋 *Report Number:* ${number}\n` +
-           `🔍 *Incident Type:* ${formData.incidentType}\n` +
-           `📝 *Description:* ${formData.description}\n` +
-           `💰 *Financial Loss:* ${formData.financialLoss ? '₹' + formData.financialLoss : 'None'}\n` +
-           `📞 *Contact:* ${formData.contact}\n` +
-           `⏰ *Timestamp:* ${new Date().toLocaleString()}`;
-
-         const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-           method: 'POST',
-           headers: {
-             'Content-Type': 'application/json',
-           },
-           body: JSON.stringify({
-             chat_id: CHAT_ID,
-             text: message,
-             parse_mode: 'Markdown'
-           })
-         });
-
-         if (response.ok) {
-           const result = await response.json();
-           console.log('Telegram response:', result);
-           setTelegramStatus('success');
-           setTelegramMessage('✅ Report sent to Telegram successfully!');
-         } else {
-           const errorText = await response.text();
-           console.error('Failed to send to Telegram:', response.status, errorText);
-           setTelegramStatus('error');
-           setTelegramMessage('❌ Failed to send to Telegram. Check console for details.');
-         }
-       } else {
-         console.error('Telegram credentials not configured');
-         setTelegramStatus('error');
-         setTelegramMessage('❌ Telegram bot not configured. Please check your .env file.');
-       }
-     } catch (error) {
-       console.error('Error sending to Telegram:', error);
-       setTelegramStatus('error');
-       setTelegramMessage('❌ Error sending to Telegram: ' + error.message);
-     }
-    
-    setSubmitted(true);
+    setTelegramStatus('sending');
+    setTelegramMessage('Submitting your report...');
+    try {
+      const data = await reportAPI.submit(formData);
+      setReportNumber(data.reportNumber);
+      setTelegramStatus('success');
+      setTelegramMessage('Report received.');
+      setSubmitted(true);
+    } catch (error) {
+      setTelegramStatus('error');
+      setTelegramMessage(error.message);
+    }
   };
 
   const incidentTypes = [
@@ -112,7 +60,7 @@ const Report = () => {
             <p className="mb-4">Please save this number for future reference. You will be contacted within 24 hours.</p>
           </div>
 
-          {/* Telegram Status Card */}
+          {/* Submission status */}
           <div className={`p-6 rounded-xl border-l-4 mb-6 ${
             telegramStatus === 'sending' ? 'bg-blue-50 border-blue-500' :
             telegramStatus === 'success' ? 'bg-green-50 border-green-500' :
@@ -135,7 +83,7 @@ const Report = () => {
                 telegramStatus === 'error' ? 'text-red-700' :
                 'text-gray-700'
               }`}>
-                Telegram Bot Status
+                Submission Status
               </h5>
             </div>
             
@@ -147,18 +95,6 @@ const Report = () => {
             }`}>
               {telegramMessage}
             </p>
-
-            {telegramStatus === 'error' && (
-              <div className="mt-3 p-3 bg-white rounded-lg border border-gray-200">
-                <p className="text-sm text-gray-600 mb-2">To fix this issue:</p>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li>• Check your .env file has VITE_TELEGRAM_BOT_TOKEN</li>
-                  <li>• Check your .env file has VITE_TELEGRAM_CHAT_ID</li>
-                  <li>• Restart your development server</li>
-                  <li>• Ensure your bot is active on Telegram</li>
-                </ul>
-              </div>
-            )}
           </div>
 
           {/* Action Buttons */}

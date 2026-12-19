@@ -20,6 +20,8 @@ import ForgotPassword from './pages/ForgotPassword'
 import MainApp from './components/MainApp'
 import ProtectedRoute from './components/ProtectedRoute'
 import Landing from './pages/Landing'
+import Admin from './pages/Admin'
+import AlertsBanner from './components/AlertsBanner'
 
 function AppContent() {
   const location = useLocation()
@@ -79,6 +81,8 @@ function AppContent() {
             }
           />
 
+          <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+
           {/* Protected main app route */}
           <Route
             path="/app/*"
@@ -92,6 +96,7 @@ function AppContent() {
       </main>
       <Footer />
       <Chatbot />
+      <AlertsBanner />
     </div>
   )
 }

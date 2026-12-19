@@ -29,7 +29,7 @@ router.post('/register', authLimiter, [
   body('password')
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters long')
-    .matches(/^(?=.[a-z])(?=.[A-Z])(?=.*\d)/)
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
     .withMessage('Password must contain at least one lowercase letter, one uppercase letter, and one number'),
   
   body('firstName')
@@ -412,7 +412,7 @@ router.put('/change-password', protect, [
   body('newPassword')
     .isLength({ min: 6 })
     .withMessage('New password must be at least 6 characters long')
-    .matches(/^(?=.[a-z])(?=.[A-Z])(?=.*\d)/)
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
     .withMessage('New password must contain at least one lowercase letter, one uppercase letter, and one number')
 ], async (req, res) => {
   try {
@@ -444,10 +444,7 @@ router.put('/change-password', protect, [
     user.password = newPassword;
     await user.save();
 
-    res.json({
-      success: true,
-      message: 'Password changed successfully'
-    });
+    sendTokenResponse(user, 200, res);
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({

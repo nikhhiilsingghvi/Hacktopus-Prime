@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { authAPI, profileAPI } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -15,122 +16,32 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check if user is already logged in on app load
+  // Restore the session only if the server still accepts the token
   useEffect(() => {
-    const initializeAuth = async () => {
-      try {
-        const storedToken = localStorage.getItem('token');
-        const storedUser = localStorage.getItem('user');
-
-        if (storedToken && storedUser) {
-          setToken(storedToken);
-          setUser(JSON.parse(storedUser));
-        }
-      } catch (err) {
-        console.error('Failed to load auth data:', err);
+    if (!localStorage.getItem('token')) {
+      setLoading(false);
+      return;
+    }
+    profileAPI.getProfile()
+      .then(data => saveSession({ token: localStorage.getItem('token'), user: data.user }))
+      .catch(() => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    initializeAuth();
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const login = async (identifier, password) => {
-    try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Mock user data - you can customize this
-      const mockUser = {
-        id: '1',
-        username: 'user',
-        firstName: 'User',
-        lastName: 'Name',
-        email: 'user@example.com',
-        phone: '+1234567890',
-        dateOfBirth: '1990-01-01',
-        gender: 'prefer-not-to-say',
-        location: 'User City',
-        occupation: 'Student',
-        notifications: {
-          email: true,
-          sms: true,
-          push: true,
-          security: true
-        },
-        privacy: {
-          profileVisibility: 'public',
-          showEmail: false,
-          showPhone: false,
-          showLocation: false
-        }
-      };
-
-      const mockToken = 'mock_jwt_token_' + Date.now();
-
-      // Store data locally
-      localStorage.setItem('token', mockToken);
-      localStorage.setItem('user', JSON.stringify(mockUser));
-
-      // Update state
-      setToken(mockToken);
-      setUser(mockUser);
-
-      return { success: true, user: mockUser };
-    } catch (error) {
-      throw new Error('Login failed: ' + error.message);
-    }
+  const saveSession = (data) => {
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+    setToken(data.token);
+    setUser(data.user);
+    return { success: true, user: data.user };
   };
 
-  const signup = async (userData) => {
-    try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Create mock user from signup data
-      const mockUser = {
-        id: '2',
-        username: userData.username || 'user',
-        firstName: userData.firstName || 'User',
-        lastName: userData.lastName || 'Name',
-        email: userData.email,
-        phone: userData.phone || '+1234567890',
-        dateOfBirth: userData.dateOfBirth || '1990-01-01',
-        gender: userData.gender || 'prefer-not-to-say',
-        location: userData.location || 'User City',
-        occupation: userData.occupation || 'Student',
-        notifications: {
-          email: true,
-          sms: true,
-          push: true,
-          security: true
-        },
-        privacy: {
-          profileVisibility: 'public',
-          showEmail: false,
-          showPhone: false,
-          showLocation: false
-        }
-      };
+  const login = async (identifier, password) => saveSession(await authAPI.login({ identifier, password }));
 
-      const mockToken = 'mock_jwt_token_' + Date.now();
-
-      // Store data locally
-      localStorage.setItem('token', mockToken);
-      localStorage.setItem('user', JSON.stringify(mockUser));
-
-      // Update state
-      setToken(mockToken);
-      setUser(mockUser);
-
-      return { success: true, user: mockUser };
-    } catch (error) {
-      throw new Error('Signup failed: ' + error.message);
-    }
-  };
+  const signup = async (userData) => saveSession(await authAPI.register(userData));
 
   const logout = () => {
     // Clear all data
@@ -141,21 +52,17 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateUser = async (updateData) => {
-    try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Create updated user object
-      const updatedUser = { ...user, ...updateData };
-      
-      // Update state and localStorage
-      setUser(updatedUser);
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      
-      return { success: true, user: updatedUser };
-    } catch (error) {
-      throw new Error('Failed to update user: ' + error.message);
+    const data = await profileAPI.updateProfile(updateData);
+    if (updateData.newPassword) {
+      const { currentPassword, newPassword } = updateData;
+      const changed = await profileAPI.changePassword({ currentPassword, newPassword });
+      localStorage.setItem('token', changed.token);
+      setToken(changed.token);
     }
+    const updated = { ...user, ...data.user };
+    localStorage.setItem('user', JSON.stringify(updated));
+    setUser(updated);
+    return { success: true, user: updated };
   };
 
   const isAuthenticated = () => {

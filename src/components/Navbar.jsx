@@ -84,6 +84,12 @@ const Navbar = () => {
                       <Settings className="h-4 w-4" />
                       <span>Profile</span>
                     </Link>
+                    {user?.role === 'admin' && (
+                      <Link to="/admin" className="flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors" onClick={() => setUserMenuOpen(false)}>
+                        <Shield className="h-4 w-4" />
+                        <span>Admin</span>
+                      </Link>
+                    )}
                     <hr className="my-2" />
                     <button
                       onClick={handleLogout}
