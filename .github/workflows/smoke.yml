@@ -1,0 +1,35 @@
+name: Smoke test
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: [27017:27017]
+    env:
+      MONGODB_URI: mongodb://localhost:27017/cybershield
+      JWT_SECRET: ci-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && npm run build
+      - run: npm ci
+        working-directory: backend
+      - name: Exercise the API
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          node server.js > server.log 2>&1 &
+          trap 'cat server.log' EXIT
+          api=http://localhost:5000/api
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused $api/health
+          curl -sf $api/auth/register -H 'Content-Type: application/json' -d '{"username":"ciuser","email":"ci@example.com","password":"CiPassw0rd","firstName":"Ci","lastName":"User","age":22,"gender":"other","state":"Karnataka","city":"Bengaluru","education":"bachelor","occupation":"student"}' >/dev/null
+          token=$(curl -sf $api/auth/login -H 'Content-Type: application/json' -d '{"identifier":"ci@example.com","password":"CiPassw0rd"}' | jq -r .token)
+          curl -sf $api/reports -H 'Content-Type: application/json' -d '{"incidentType":"phishing","description":"CI test report"}' | jq -e .success
+          test "$(curl -s -o /dev/null -w '%{http_code}' $api/admin/overview -H "Authorization: Bearer $token")" = 403
+          node make-admin.js ci@example.com
+          curl -sf $api/admin/overview -H "Authorization: Bearer $token" | jq -e '.reports | length == 1'
+          curl -sf $api/dashboard/stats -H "Authorization: Bearer $token" | jq -e .success
